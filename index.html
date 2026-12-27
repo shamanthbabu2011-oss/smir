@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMIR - Smart Irrigation</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,Arial,sans-serif}
+body{background:radial-gradient(1000px 500px at 50% -10%,#06351a 0%,#000 55%);color:#fff;min-height:100vh}
+body.not-connected{background:radial-gradient(1000px 500px at 50% -10%,#4a0d0d 0%,#000 55%)}
+.page{display:none;min-height:100vh;flex-direction:column}.page.active{display:flex}
+@keyframes glowRed{0%,100%{box-shadow:0 0 12px rgba(248,113,113,.45)}50%{box-shadow:0 0 30px rgba(248,113,113,.9),0 0 75px rgba(220,38,38,.6);border-color:#f87171}}
+@keyframes glowGreen{0%,100%{box-shadow:0 0 12px rgba(0,255,102,.35)}50%{box-shadow:0 0 30px rgba(0,255,102,.8)}}
+@keyframes textGlowRed{50%{text-shadow:0 0 16px #f87171,0 0 42px rgba(220,38,38,.95)}}
+@keyframes textGlowGreen{50%{text-shadow:0 0 18px #00ff66}}
+@keyframes dotPulse{0%{box-shadow:0 0 0 0 rgba(248,113,113,.75)}70%{box-shadow:0 0 0 12px rgba(248,113,113,0)}100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}}
+@keyframes dotPulseGreen{0%{box-shadow:0 0 0 0 rgba(0,255,102,.75)}70%{box-shadow:0 0 0 12px rgba(0,255,102,0)}100%{box-shadow:0 0 0 0 rgba(0,255,102,0)}}
+.top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:rgba(0,0,0,.72);backdrop-filter:blur(14px);border-bottom:1px solid rgba(0,255,102,.25)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:44px;height:44px;border:1px solid rgba(0,255,102,.7);border-radius:13px;overflow:hidden;background:#052e16;animation:glowGreen 2.2s infinite;display:flex;align-items:center;justify-content:center;font-weight:900;color:#00ff66;font-size:13px}
+.logo img{width:100%;height:100%;object-fit:cover}
+.splash-logo{width:185px;height:185px;border:2px solid rgba(0,255,102,.8);border-radius:38px;overflow:hidden;animation:glowGreen 2.2s infinite;background:#052e16;display:flex;align-items:center;justify-content:center;font-weight:900;color:#00ff66;font-size:44px;margin:0 auto}
+.splash-logo img{width:100%;height:100%;object-fit:cover}
+.brand b{font-size:22px}.top-r{color:#3ddc84;font-size:14px;font-weight:600}
+.main{flex:1;padding:16px;max-width:980px;width:100%;margin:0 auto}
+.card{border:1px solid rgba(0,255,102,.22);border-radius:22px;padding:20px 16px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));margin-bottom:14px}
+.btn{width:100%;background:linear-gradient(180deg,#00d65f,#009944);color:#fff;border:none;padding:17px;border-radius:15px;font-size:18px;font-weight:800;cursor:pointer;margin-top:16px;box-shadow:0 0 24px rgba(0,255,102,.25)}
+.btn-o{width:100%;background:rgba(0,255,102,.06);color:#00ff66;border:1px solid rgba(0,255,102,.75);padding:15px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px}
+.btn-red{width:100%;background:linear-gradient(180deg,#ef4444,#b91c1c);color:#fff;border:none;padding:15px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px}
+.btn-dark{width:100%;background:#111;border:1px solid #333;color:#fff;padding:14px;border-radius:14px;font-size:15px;cursor:pointer;margin-top:10px}
+input,select{width:100%;background:rgba(0,0,0,.65);border:1px solid rgba(0,163,68,.8);border-radius:14px;padding:16px;color:#fff;font-size:17px;outline:none;margin-top:8px}
+label{display:block;font-size:16px;margin-top:18px;font-weight:600}
+.small{color:#9aa3b2;font-size:14px;line-height:1.55}.green{color:#3ddc84}.red{color:#f87171}
+.topnav{display:flex;gap:6px;background:rgba(10,10,10,.85);padding:8px;border-radius:17px;border:1px solid #242424;margin-bottom:14px}
+.navbtn{flex:1;padding:13px 4px;text-align:center;border-radius:13px;cursor:pointer;color:#8b93a7;font-weight:700;font-size:14px}
+.navbtn.active{background:#0d3a1a;color:#00ff66;border:1px solid rgba(0,255,102,.7);animation:glowGreen 2.2s infinite}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:640px){.grid3{grid-template-columns:1fr}}
+.mini{border:1px solid #222;border-radius:17px;padding:15px}.mini b{font-size:21px}
+.badge{display:inline-block;background:#0a2a12;border:1px solid #00ff66;color:#00ff66;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:700}
+.badge.off{background:#2a0a0a;border-color:#f87171;color:#f87171;animation:glowRed 1.4s infinite}
+.toast{background:rgba(10,42,18,.96);border:1px solid #00ff66;border-radius:15px;padding:14px;display:flex;justify-content:space-between;margin-bottom:12px;font-size:14px;animation:glowGreen 1.8s infinite}
+.toast.alert{background:rgba(42,10,10,.97);border-color:#dc2626;animation:glowRed 1.4s infinite}
+.toast button{background:none;border:none;color:#fff;font-size:18px;cursor:pointer}
+.seg{display:flex;background:#101010;border:1px solid #222;border-radius:15px;padding:4px;margin-top:12px}
+.seg div{flex:1;padding:13px;text-align:center;border-radius:11px;cursor:pointer;color:#aaa;font-weight:700}
+.seg div.active{background:#0d3a1a;color:#00ff66;border:1px solid rgba(0,255,102,.7)}
+.poll{display:flex;gap:8px;margin-top:10px}.poll div{flex:1;padding:11px;text-align:center;border:1px solid #333;border-radius:11px;cursor:pointer}.poll div.active{background:#0a2a12;border-color:#00ff66;color:#00ff66}
+.log{border-bottom:1px solid #1d1d1d;padding:12px 0;font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{padding:10px 6px;border-bottom:1px solid #1d1d1d;text-align:left}
+canvas{width:100%;height:175px;background:#050505;border:1px solid #222;border-radius:15px;margin-top:10px}
+.step{display:flex;gap:12px;margin-top:16px}.step-n{width:36px;height:36px;min-width:36px;border:1px solid #00ff66;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#00ff66;font-size:13px}
+.gauge-wrap{width:292px;height:292px;margin:8px auto;position:relative}
+.gauge-wrap.glow-red{filter:drop-shadow(0 0 22px rgba(248,113,113,.75))}
+.gauge-wrap.glow-green{filter:drop-shadow(0 0 22px rgba(0,255,102,.65))}
+.gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:22px}
+.g-label{position:absolute;font-size:13px;color:#9aa3b2;font-weight:600}
+.sensor{border:1px solid #242424;border-radius:19px;padding:17px}
+.sensor.glow-red{animation:glowRed 1.5s infinite}.sensor.glow-green{animation:glowGreen 2.2s infinite}
+.sensor-top{display:flex;justify-content:space-between;align-items:center}
+.sensor-val{font-size:40px;font-weight:900;margin-top:15px}
+.sensor-state{font-size:13px;font-weight:700}
+.bar{width:100%;height:11px;background:#191919;border-radius:20px;overflow:hidden;margin-top:17px}
+.bar-fill{height:100%;width:0%;border-radius:20px;transition:width .7s ease;background:#333}
+.zone{display:flex;justify-content:space-between;margin-top:15px;font-size:14px;color:#9aa3b2;line-height:1.45}
+details{margin-top:16px;border-top:1px solid #1d1d1d;padding-top:13px}summary{color:#3ddc84;cursor:pointer;font-size:15px;font-weight:700}
+.adc-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #1d1d1d;font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.dot.on{background:#00ff66;animation:dotPulseGreen 1.4s infinite}.dot.off{background:#f87171;animation:dotPulse 1.2s infinite}
+.notconn{display:none;border:1px solid rgba(248,113,113,.6);background:linear-gradient(135deg,rgba(220,38,38,.20),rgba(0,0,0,.2));border-radius:18px;padding:16px;margin-bottom:14px;animation:glowRed 1.4s infinite}
+.glow-text-red{animation:textGlowRed 1.4s infinite}.glow-text-green{animation:textGlowGreen 2s infinite}
+</style>
+</head>
+<body class="not-connected">
+<div id="toastWrap" style="position:fixed;top:66px;left:12px;right:12px;z-index:99;max-width:560px;margin:0 auto"></div>
+
+<div id="p-welcome" class="page active">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r">Fresh Start</div></div>
+<div class="main"><div class="card" style="text-align:center;padding:28px 18px">
+<div class="splash-logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div>
+<h1 style="font-size:32px;margin-top:26px">Welcome to<br>SMIR_agrobot</h1>
+<p class="green glow-text-green" style="margin-top:9px;font-weight:700">Let's Setup Your Device</p>
+<button class="btn" onclick="go('p-signup')">Start Setup</button>
+<button class="btn-o" onclick="go('p-signin')">Already have account? Sign In</button>
+</div></div>
+</div>
+
+<div id="p-signup" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r">Sign Up</div></div>
+<div class="main"><div class="card">
+<div class="green" style="cursor:pointer;font-weight:700" onclick="go('p-welcome')">Back</div>
+<h1 style="font-size:29px;margin-top:18px">Create Account</h1>
+<label>Full Name</label><input id="suName">
+<label>Phone / Email</label><input id="suUser">
+<label>Password</label><input id="suPass" type="password">
+<label>Confirm Password</label><input id="suPass2" type="password">
+<button class="btn" onclick="doSignup()">Sign Up</button>
+<p class="small" style="text-align:center;margin-top:14px">Already have account? <b class="green" style="cursor:pointer" onclick="go('p-signin')">Sign In</b></p>
+<p id="suErr" style="display:none;color:#ff6b6b;text-align:center;margin-top:10px"></p>
+</div></div>
+</div>
+
+<div id="p-signin" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r">Sign In</div></div>
+<div class="main"><div class="card">
+<div class="green" style="cursor:pointer;font-weight:700" onclick="go('p-welcome')">Back</div>
+<h1 style="font-size:29px;margin-top:18px">Welcome Back</h1>
+<label>Phone / Email</label><input id="siUser">
+<label>Password</label><input id="siPass" type="password">
+<button class="btn" onclick="doSignin()">Sign In</button>
+<p class="small" style="text-align:center;margin-top:14px"><b class="green" style="cursor:pointer" onclick="forgotFromLogin()">Forgot Password?</b></p>
+<p class="small" style="text-align:center;margin-top:8px">No account? <b class="green" style="cursor:pointer" onclick="go('p-signup')">Sign Up</b></p>
+<p id="siErr" style="display:none;color:#ff6b6b;text-align:center;margin-top:10px"></p>
+</div></div>
+</div>
+
+<div id="p-ip" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r">ESP32 IP Setup</div></div>
+<div class="main"><div class="card">
+<div class="green" style="cursor:pointer;font-weight:700" onclick="go('p-signin')">Back</div>
+<h1 style="font-size:31px;margin-top:20px">ESP32 IP Setup</h1>
+<label>ESP32 IP Address</label><input id="ipInput" placeholder="192.168.3.1">
+<button class="btn" style="background:linear-gradient(180deg,#3b82f6,#1d4ed8)" onclick="saveIP()">Save IP</button>
+<button class="btn-o" onclick="openESP()">Open ESP32 Page</button>
+<p class="small" style="margin-top:12px;text-align:center">Saved IP: <b class="green" id="savedIPShow"></b></p>
+<button class="btn" onclick="go('p-pair')">Continue</button>
+</div></div>
+</div>
+
+<div id="p-pair" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r">Device Pairing</div></div>
+<div class="main"><div class="card">
+<div class="green" style="cursor:pointer;font-weight:700" onclick="go('p-ip')">Back</div>
+<h1 style="font-size:31px;margin-top:22px">Connect Your ESP32</h1>
+<label>Device Peru</label><input id="devName" placeholder="Polam 1">
+<label>Device Code</label><input id="devIn" placeholder="SMIR-1234" style="text-transform:uppercase">
+<label>Device Secret Key</label><input id="devSecret" type="password" placeholder="ESP32 code lo unna secret">
+<p class="small" style="margin-top:12px">Phone ID: <b class="green" id="phoneId"></b><br>ESP32 IP: <b class="green" id="pairIP"></b></p>
+<button class="btn" onclick="pair()">Pair Device</button>
+<p id="pairErr" style="display:none;color:#ff6b6b;text-align:center;margin-top:10px">Device code / secret ivvu</p>
+<div id="devListPair" style="margin-top:16px"></div>
+</div></div>
+</div>
+
+<div id="p-paired" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r">Device Pairing</div></div>
+<div class="main"><div class="card" style="text-align:center">
+<div class="splash-logo" style="width:128px;height:128px;border-radius:34px;font-size:28px"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div>
+<h1 style="font-size:33px;margin-top:22px">Paired Successfully!</h1>
+<div style="margin-top:20px;border:1px solid #262626;border-radius:15px;padding:15px"><div class="small">Device Code</div><b style="font-size:27px;color:#00ff66" class="glow-text-green" id="pairedCode"></b></div>
+<button class="btn" onclick="go('p-conn')">Continue to Setup</button>
+</div></div>
+</div>
+
+<div id="p-conn" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r" id="connDev"></div></div>
+<div class="main"><div class="card">
+<h1 style="font-size:29px">First-Time WiFi Setup</h1>
+<div style="border:1px solid rgba(0,255,102,.35);border-radius:15px;padding:15px;margin-top:14px"><b class="green">Saved ESP32 IP: <span id="connIP"></span></b></div>
+<div class="step"><div class="step-n">01</div><div><b>Power on ESP32</b></div></div>
+<div class="step"><div class="step-n">02</div><div><b>Connect phone to SMIR_agrobot</b></div></div>
+<div class="step"><div class="step-n">03</div><div><b>Home WiFi details ivvu, SAVE and CONNECT</b></div></div>
+<div class="step"><div class="step-n">04</div><div><b>Overview ki ravu</b></div></div>
+<button class="btn-o" onclick="openESP()">OPEN SETUP PAGE (<span id="openIPLabel"></span>)</button>
+<button class="btn" onclick="goDashboard()">Done - Go to Overview</button>
+</div></div>
+</div>
+
+<div id="p-dash" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r" onclick="fetchData();loadWeather()" style="cursor:pointer">Sync</div></div>
+<div class="main">
+<div class="topnav"><div class="navbtn active">Home</div><div class="navbtn" onclick="go('p-trends')">Trends</div><div class="navbtn" onclick="go('p-activity')">Activity</div><div class="navbtn" onclick="go('p-settings')">Settings</div></div>
+<b style="font-size:29px">Overview</b>
+<p class="small" style="margin-top:6px">SMIR - <span id="dDev"></span><br><span id="connTxt" class="glow-text-red" style="color:#f87171;font-weight:800"><span class="dot off"></span>Not Connected</span> Updated <span id="updTxt">--</span></p>
+<div class="notconn" id="notConnBox" style="margin-top:14px">
+<b class="glow-text-red" style="color:#f87171;font-size:20px">ESP32 Not Connected</b>
+<p class="small" style="margin-top:6px">ESP32 ON lo ledu leda WiFi / Firebase ki connect avvatledu.</p>
+<button class="btn-o" style="border-color:#f87171;color:#f87171" onclick="fetchData()">Malli Check Chey</button>
+</div>
+<div class="card"><b style="font-size:20px">Weather</b><p class="small" id="weatherPlace">Vijayawada</p>
+<div class="grid3">
+<div class="mini" style="text-align:center"><div class="small">Ippudu</div><b id="wTemp">--C</b></div>
+<div class="mini" style="text-align:center"><div class="small">Varsham Chance</div><b id="wRainChance">--%</b></div>
+<div class="mini" style="text-align:center"><div class="small">Repu Varsham</div><b id="wTomRain">--%</b></div>
+</div><p class="small" id="weatherNote" style="margin-top:10px">Weather load avthundi...</p></div>
+
+<div class="card" id="gaugeCard">
+<div style="display:flex;justify-content:space-between"><b style="font-size:22px">Soil Moisture</b><span class="small glow-text-red" id="waitingTxt" style="color:#f87171;font-weight:800">Not Connected</span></div>
+<div class="gauge-wrap glow-red" id="gaugeWrap">
+<svg width="292" height="292" viewBox="0 0 280 280">
+<defs><filter id="glowF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<circle cx="140" cy="140" r="110" fill="none" stroke="#222" stroke-width="18" stroke-dasharray="517 691" transform="rotate(135 140 140)"/>
+<circle id="soilArc" cx="140" cy="140" r="110" fill="none" stroke="#f87171" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 691" transform="rotate(135 140 140)" filter="url(#glowF)" style="transition:stroke-dasharray .7s ease"/>
+<circle id="soilDot" cx="62" cy="218" r="10" fill="#000" stroke="#f87171" stroke-width="4" filter="url(#glowF)"/>
+</svg>
+<div class="g-label" style="left:18px;bottom:28px">0%</div><div class="g-label" style="left:8px;top:78px" id="gDry"></div><div class="g-label" style="right:38px;top:28px" id="gWet"></div><div class="g-label" style="right:12px;bottom:28px">100%</div>
+<div class="gauge-center"><div><b style="font-size:66px" id="soilBig">--</b><span style="font-size:28px;color:#aaa">%</span></div><span id="soilNo" class="glow-text-red" style="color:#f87171;font-size:20px;font-weight:800">Not Connected</span></div>
+</div>
+<div style="border-top:1px solid #202020;padding-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-weight:600" id="threshTxt"></div>
+<p class="small" id="firebaseNote" style="margin-top:10px"></p>
+</div>
+
+<div class="card"><b style="font-size:22px">Soil Moisture Sensors</b>
+<div class="grid3">
+<div class="sensor glow-red" id="sensorCard1"><div class="sensor-top"><b>Sensor 1</b><span class="sensor-state" id="s1State" style="color:#f87171">Not Connected</span></div><div class="sensor-val" id="s1v">--%</div><div class="bar"><div class="bar-fill" id="s1Bar"></div></div><div class="zone"><span>Zone 1 probe</span><span id="s1Ratio">-- / 100</span></div></div>
+<div class="sensor glow-red" id="sensorCard2"><div class="sensor-top"><b>Sensor 2</b><span class="sensor-state" id="s2State" style="color:#f87171">Not Connected</span></div><div class="sensor-val" id="s2v">--%</div><div class="bar"><div class="bar-fill" id="s2Bar"></div></div><div class="zone"><span>Zone 2 probe</span><span id="s2Ratio">-- / 100</span></div></div>
+<div class="sensor glow-red" id="sensorCard3"><div class="sensor-top"><b>Sensor 3</b><span class="sensor-state" id="s3State" style="color:#f87171">Not Connected</span></div><div class="sensor-val" id="s3v">--%</div><div class="bar"><div class="bar-fill" id="s3Bar"></div></div><div class="zone"><span>Zone 3 probe</span><span id="s3Ratio">-- / 100</span></div></div>
+</div>
+<details><summary>Raw ADC and Device Details</summary>
+<div class="adc-row"><span>Connection</span><b id="adcConn" class="red">Not Connected</b></div>
+<div class="adc-row"><span>Sensor 1 ADC</span><b id="adc1">--</b></div>
+<div class="adc-row"><span>Sensor 2 ADC</span><b id="adc2">--</b></div>
+<div class="adc-row"><span>Sensor 3 ADC</span><b id="adc3">--</b></div>
+<div class="adc-row"><span>Device</span><b id="adcDev">--</b></div>
+<div class="adc-row"><span>ESP32 IP</span><b id="adcIP">--</b></div>
+<div class="adc-row"><span>WiFi</span><b id="adcWifi">--</b></div>
+<div class="adc-row"><span>Last Update</span><b id="adcTime">--</b></div>
+</details></div>
+
+<div class="card">
+<div style="display:flex;justify-content:space-between"><b>Irrigation Control</b><span class="badge off" id="modeBadge">Not Connected</span></div>
+<div class="seg"><div id="segAuto" onclick="setMode(1)">Auto Mode</div><div id="segMan" class="active" onclick="setMode(0)">Manual Mode</div></div>
+<div style="display:flex;justify-content:space-between;margin-top:18px"><b>Water Pump</b><span id="pumpBadge">OFF</span></div>
+<div style="display:flex;gap:10px;margin-top:10px"><button class="btn" style="margin:0" onclick="setPump(1)">Pump On</button><button class="btn-red" style="margin:0" onclick="setPump(0)">Pump Off</button></div>
+<p class="small" style="margin-top:10px" id="pumpIdle"></p>
+</div>
+<div class="grid2">
+<div class="mini"><div class="small">Rain</div><b id="rainV">--</b></div>
+<div class="mini"><div class="small">Temperature</div><b id="tempV">-- C</b></div>
+<div class="mini"><div class="small">Humidity</div><b id="humV">-- %</b></div>
+<div class="mini"><div class="small">Mode</div><b id="modeV">--</b></div>
+</div>
+<div class="card" style="margin-top:14px"><b>Session Trend</b><canvas id="miniChart"></canvas><p class="small" style="text-align:center" id="trendEmpty">No readings yet.</p></div>
+</div>
+</div>
+
+<div id="p-trends" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r" onclick="fetchData()" style="cursor:pointer">Sync</div></div>
+<div class="main">
+<div class="topnav"><div class="navbtn" onclick="go('p-dash')">Home</div><div class="navbtn active">Trends</div><div class="navbtn" onclick="go('p-activity')">Activity</div><div class="navbtn" onclick="go('p-settings')">Settings</div></div>
+<b style="font-size:27px">Trends</b>
+<div class="card" style="margin-top:12px"><b>Soil Moisture Trend</b><canvas id="trendChart"></canvas>
+<div class="grid2"><div class="mini"><div class="small">Minimum</div><b id="stMin">0%</b></div><div class="mini"><div class="small">Average</div><b id="stAvg">0%</b></div><div class="mini"><div class="small">Maximum</div><b id="stMax">0%</b></div><div class="mini"><div class="small">Pump Active</div><b id="stPump">0%</b></div></div></div>
+<div class="card"><b>Recorded Readings</b> <span class="small" id="sampleN"></span>
+<button class="btn-o" onclick="exportCSV()">Export CSV</button><button class="btn-red" onclick="clearHist()">Clear History</button>
+<table><thead><tr><th>Time</th><th>Soil</th><th>Condition</th></tr></thead><tbody id="histBody"></tbody></table></div>
+</div>
+</div>
+
+<div id="p-activity" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r" onclick="fetchData()" style="cursor:pointer">Sync</div></div>
+<div class="main">
+<div class="topnav"><div class="navbtn" onclick="go('p-dash')">Home</div><div class="navbtn" onclick="go('p-trends')">Trends</div><div class="navbtn active">Activity</div><div class="navbtn" onclick="go('p-settings')">Settings</div></div>
+<b style="font-size:27px">Activity</b>
+<button class="btn-o" onclick="clearLog()">Clear Log</button>
+<div class="card" id="logBox" style="margin-top:12px"></div>
+</div>
+</div>
+
+<div id="p-settings" class="page">
+<div class="top"><div class="brand"><div class="logo"><img src="logo.jpg" onerror="this.remove();this.parentElement.innerText='SMIR'"></div><b>SMIR</b></div><div class="top-r" onclick="fetchData()" style="cursor:pointer">Sync</div></div>
+<div class="main">
+<div class="topnav"><div class="navbtn" onclick="go('p-dash')">Home</div><div class="navbtn" onclick="go('p-trends')">Trends</div><div class="navbtn" onclick="go('p-activity')">Activity</div><div class="navbtn active">Settings</div></div>
+<b style="font-size:27px">Settings</b><p class="small">SMIR - <span id="sDev"></span> | <span id="sConn" class="red glow-text-red">Not Connected</span> <span id="sUpd"></span></p>
+
+<div class="card" style="margin-top:12px"><b>Add a Device</b>
+<select id="deviceSelect" onchange="switchDevice(this.value)"></select>
+<div id="devListSettings"></div>
+<button class="btn-o" onclick="go('p-pair')">Add a Device</button></div>
+
+<div class="card"><b>ESP32 IP Setup</b><p class="small">Saved IP: <b class="green" id="settingsIP"></b></p>
+<label>ESP32 IP Address</label><input id="ipInput2">
+<button class="btn" style="background:linear-gradient(180deg,#3b82f6,#1d4ed8)" onclick="saveIP2()">Save IP</button>
+<button class="btn-o" onclick="openESP()">Open Saved IP Page</button></div>
+
+<div class="card"><b>Change WiFi From App</b>
+<p class="small">Current WiFi: <b class="green" id="curWifi">Not set yet</b></p>
+<label>New WiFi Name</label><input id="newSSID">
+<label>New WiFi Password</label><input id="newPass" type="password">
+<button class="btn" onclick="saveWifi()">SAVE</button></div>
+
+<div class="card"><b>ESP32 WiFi ON</b>
+<button class="btn" onclick="apOn()">ESP32 WiFi ON - SMIR_agrobot</button>
+<button class="btn-o" onclick="openESP()">Open Setup Page</button></div>
+
+<div class="card"><b>Push Notifications</b><p class="small" id="alertState"></p><button class="btn" id="alertBtn" onclick="toggleAlert()">Enable Alerts</button></div>
+
+<div class="card"><b>ESP32 Device</b><p class="small">Code: <b class="green" id="setDev"></b></p>
+<button class="btn-red" onclick="disconnectStep()">Disconnect ESP32</button>
+<div id="discConfirm" style="display:none"><button class="btn-red" onclick="doDisconnect()">Confirm Disconnect</button><button class="btn-dark" onclick="cancelDisconnect()">Cancel</button></div></div>
+
+<div class="card"><b>Polling Schedule</b>
+<button class="btn-dark" id="pauseBtn" onclick="togglePause()">Pause Polling</button>
+<div class="poll"><div onclick="setPoll(2000,this)">2s</div><div class="active" onclick="setPoll(3000,this)">3s</div><div onclick="setPoll(5000,this)">5s</div><div onclick="setPoll(10000,this)">10s</div></div></div>
+
+<div class="card"><b>Display Thresholds</b>
+<label>Dry below (%)</label><input id="dryIn" type="number">
+<label>Wet at or above (%)</label><input id="wetIn" type="number">
+<button class="btn" onclick="saveThreshold()">Save Changes</button>
+<button class="btn-dark" onclick="resetThreshold()">Reset Defaults</button></div>
+
+<div class="card"><b>Reset App / Logout</b>
+<div id="resetConfirm" style="display:none"><button class="btn-red" onclick="doReset()">Yes, Clear All</button><button class="btn-dark" onclick="cancelReset()">Cancel</button></div>
+<button class="btn-red" onclick="resetStep()">Reset App / Logout</button></div>
+
+<div class="card"><b>Forgot / Change Password</b>
+<p class="small">Logged in as: <b class="green" id="curUser">-</b></p>
+<label>Phone / Email</label><input id="fpUser">
+<label>New Password</label><input id="fpPass" type="password">
+<button class="btn" onclick="doForgot()">Reset Password</button>
+<button class="btn-dark" onclick="doLogout()">Logout from Account</button></div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const FIREBASE="https://smir-9b40a-default-rtdb.firebaseio.com";
+let deviceId=localStorage.getItem("deviceId")||"";
+let devices=JSON.parse(localStorage.getItem("smirDevices")||"[]");
+let espIP=localStorage.getItem("esp32_ip")||"192.168.3.1";
+let pollMs=parseInt(localStorage.getItem("pollMs")||"3000");
+let dryTh=parseInt(localStorage.getItem("dryTh")||"29");
+let wetTh=parseInt(localStorage.getItem("wetTh")||"70");
+let paused=false,alertsOn=localStorage.getItem("alertsOn")==="1";
+let autoMode=0,pumpState=0,history=JSON.parse(localStorage.getItem("smirHist")||"[]");
+let lastDryAlert=0,lastRainAlert=0,isConnected=false,notConnAlerted=false,lastHistAt=0,lastHistSoil=null;
+let pid=localStorage.getItem("phoneId")||("user_"+Math.floor(10000+Math.random()*89999));
+localStorage.setItem("phoneId",pid);$("phoneId").innerText=pid;
+$("dryIn").value=dryTh;$("wetIn").value=wetTh;
+function deviceSecret(){let d=devices.find(x=>x.code===deviceId);return d?d.secret||"":"";}
+function threshUI(){$("threshTxt").innerHTML=`<span style="color:#f87171">Dry 0-${dryTh}%</span><span style="color:#facc15">Medium ${dryTh+1}-${wetTh-1}%</span><span style="color:#4ade80">Wet ${wetTh}-100%</span>`;$("gDry").innerText=(dryTh+1)+"%";$("gWet").innerText=wetTh+"%";}
+threshUI();
+function refreshIP(){["savedIPShow","pairIP","connIP","openIPLabel","settingsIP","adcIP"].forEach(id=>{let e=$(id);if(e)e.innerText=espIP;});if(!$("ipInput").value)$("ipInput").value=espIP;if(!$("ipInput2").value)$("ipInput2").value=espIP;}
+refreshIP();
+function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);renderDevices();refreshIP();let cu=localStorage.getItem("smirCurrentUser");$("curUser").innerText=cu||"-";if(id==="p-settings"&&cu)$("fpUser").value=cu;}
+function toast(msg,alert){let d=document.createElement("div");d.className="toast"+(alert?" alert":"");d.innerHTML=`<span>${msg}</span><button onclick="this.parentElement.remove()">x</button>`;$("toastWrap").appendChild(d);setTimeout(()=>d.remove(),5000);}
+function addLog(t,m){let d=document.createElement("div");d.className="log";d.innerHTML=`<b class="green">${t}</b> ${m}<br><span class="small">${new Date().toLocaleTimeString()}</span>`;$("logBox").prepend(d);}
+function clearLog(){$("logBox").innerHTML="";}
+async function hashPass(p){let b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("SMIR:"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function accKey(u){return encodeURIComponent(u.trim().toLowerCase()).replace(/\./g,"%2E");}
+async function getAccount(u){let r=await fetch(`${FIREBASE}/accounts/${accKey(u)}.json`);return r.ok?await r.json():null;}
+async function saveAccount(u,obj){await fetch(`${FIREBASE}/accounts/${accKey(u)}.json`,{method:"PUT",body:JSON.stringify(obj)});}
+function showErr(id,m){let e=$(id);e.style.display="block";e.innerText=m;}
+async function doSignup(){
+ let n=$("suName").value.trim(),u=$("suUser").value.trim(),p=$("suPass").value;
+ if(!n||!u||!p)return showErr("suErr","Anni fields ivvu");
+ if(p!==$("suPass2").value)return showErr("suErr","Passwords match avvatledu");
+ if(p.length<6)return showErr("suErr","Password min 6 chars");
+ try{
+  if(await getAccount(u))return showErr("suErr","Already account undi, Sign In chey");
+  await saveAccount(u,{name:n,passHash:await hashPass(p),created:Date.now()});
+ }catch(e){return showErr("suErr","Internet / Firebase error");}
+ localStorage.setItem("smirCurrentUser",u);toast("Welcome "+n);go("p-ip");
+}
+async function doSignin(){
+ let u=$("siUser").value.trim(),p=$("siPass").value;
+ try{
+  let acc=await getAccount(u);
+  if(!acc||acc.passHash!==await hashPass(p))return showErr("siErr","Wrong Phone/Email or Password");
+  localStorage.setItem("smirCurrentUser",u);toast("Welcome back "+acc.name);
+  deviceId?goDashboard():go("p-ip");
+ }catch(e){showErr("siErr","Internet / Firebase error");}
+}
+async function doForgot(){
+ let u=$("fpUser").value.trim()||localStorage.getItem("smirCurrentUser")||"",p=$("fpPass").value;
+ if(p.length<6)return alert("New password min 6 chars");
+ let acc=await getAccount(u);if(!acc)return alert("Account kanipinchaledu");
+ acc.passHash=await hashPass(p);await saveAccount(u,acc);
+ toast("Password reset ayyindi");$("fpPass").value="";
+}
+async function forgotFromLogin(){
+ let u=prompt("Phone / Email ivvu:");if(!u)return;
+ let old=prompt("Old password ivvu:");if(!old)return;
+ let acc=await getAccount(u);
+ if(!acc||acc.passHash!==await hashPass(old))return alert("Old password tappu");
+ let p=prompt("New password ivvu:");if(!p||p.length<6)return alert("Password chinna di");
+ acc.passHash=await hashPass(p);await saveAccount(u,acc);alert("Password reset ayyindi");
+}
+function doLogout(){localStorage.removeItem("smirCurrentUser");go("p-signin");}
+function saveIP(){let ip=$("ipInput").value.trim();if(!ip)return;espIP=ip;localStorage.setItem("esp32_ip",espIP);refreshIP();toast("IP save ayyindi");}
+function saveIP2(){let ip=$("ipInput2").value.trim();if(!ip)return;espIP=ip;localStorage.setItem("esp32_ip",espIP);refreshIP();toast("IP save ayyindi");}
+function openESP(){if(location.protocol==="https:"){toast("HTTPS nundi HTTP block avthadi. IP copy chesanu, Chrome lo http://"+espIP+" open chey",true);navigator.clipboard&&navigator.clipboard.writeText("http://"+espIP);}window.open("http://"+espIP+"/","_blank");}
+function renderDevices(){
+ $("deviceSelect").innerHTML=devices.map(d=>`<option value="${d.code}"${d.code===deviceId?" selected":""}>${d.name} - ${d.code}</option>`).join("");
+ let html=devices.length?devices.map(d=>`<div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #222"><span><b>${d.name}</b><br><span class="small">${d.code}</span></span><span><button onclick="switchDevice('${d.code}');goDashboard()" style="background:#00b453;color:#fff;border:none;padding:8px 12px;border-radius:8px">Open</button> <button onclick="removeDevice('${d.code}')" style="background:#dc2626;color:#fff;border:none;padding:8px 12px;border-radius:8px">Delete</button></span></div>`).join(""):`<p class="small">Inka devices levu</p>`;
+ $("devListPair").innerHTML=html;$("devListSettings").innerHTML=html;
+}
+function switchDevice(code){deviceId=code;localStorage.setItem("deviceId",code);$("dDev").innerText=code;$("sDev").innerText=code;$("setDev").innerText=code;$("connDev").innerText="Device: "+code;history=[];setNotConnected();fetchData();}
+function removeDevice(code){devices=devices.filter(d=>d.code!==code);localStorage.setItem("smirDevices",JSON.stringify(devices));if(deviceId===code){deviceId=devices[0]?devices[0].code:"";localStorage.setItem("deviceId",deviceId);}renderDevices();}
+function pair(){
+ let c=$("devIn").value.trim().toUpperCase(),n=$("devName").value.trim()||c,sec=$("devSecret").value.trim();
+ if(!c.startsWith("SMIR-")||!sec){$("pairErr").style.display="block";return;}
+ let old=devices.find(d=>d.code===c);
+ if(old){old.name=n;old.secret=sec;}else devices.push({code:c,name:n,secret:sec});
+ localStorage.setItem("smirDevices",JSON.stringify(devices));
+ deviceId=c;localStorage.setItem("deviceId",c);
+ $("pairedCode").innerText=c;$("connDev").innerText="Device: "+c;$("dDev").innerText=c;$("sDev").innerText=c;$("setDev").innerText=c;
+ renderDevices();go('p-paired');
+}
+function goDashboard(){go('p-dash');startPoll();fetchData();loadWeather();}
+function stateText(v){return v<=dryTh?"Dry":v<wetTh?"Medium":"Wet";}
+function stateColor(v){return v<=dryTh?"#f87171":v<wetTh?"#facc15":"#4ade80";}
+function setSensor(cardId,valId,stateId,barId,ratioId,v,has){
+ $(valId).innerText=has?Math.round(v)+"%":"--%";
+ $(ratioId).innerText=has?Math.round(v)+" / 100":"-- / 100";
+ let st=$(stateId);st.innerText=has?stateText(v):"Not Connected";st.style.color=has?stateColor(v):"#f87171";
+ let bar=$(barId);bar.style.width=has?Math.round(v)+"%":"0%";bar.style.background=has?stateColor(v):"#333";bar.style.boxShadow=has?`0 0 18px ${stateColor(v)}`:"none";
+ $(cardId).className="sensor "+(has?"glow-green":"glow-red");
+}
+function setNotConnected(){
+ if(isConnected&&alertsOn&&!notConnAlerted){sendAlert("ESP32 Not Connected","ESP32 ON lo ledu");notConnAlerted=true;}
+ isConnected=false;document.body.classList.add("not-connected");
+ $("connTxt").innerHTML='<span class="dot off"></span>Not Connected';$("connTxt").style.color="#f87171";$("connTxt").className="glow-text-red";
+ $("sConn").innerText="Not Connected";$("sConn").className="red glow-text-red";
+ $("notConnBox").style.display="block";
+ $("waitingTxt").innerText="Not Connected";$("waitingTxt").style.color="#f87171";
+ $("gaugeWrap").className="gauge-wrap glow-red";$("gaugeCard").style.animation="glowRed 1.6s infinite";
+ $("soilBig").innerText="--";$("soilNo").innerText="Not Connected";$("soilNo").style.color="#f87171";$("soilNo").className="glow-text-red";
+ $("soilArc").setAttribute("stroke-dasharray","0 691");$("soilArc").setAttribute("stroke","#f87171");
+ setSensor("sensorCard1","s1v","s1State","s1Bar","s1Ratio",0,false);
+ setSensor("sensorCard2","s2v","s2State","s2Bar","s2Ratio",0,false);
+ setSensor("sensorCard3","s3v","s3State","s3Bar","s3Ratio",0,false);
+ $("rainV").innerText="--";$("tempV").innerText="-- C";$("humV").innerText="-- %";$("modeV").innerText="--";
+ $("modeBadge").innerText="Not Connected";$("modeBadge").className="badge off";
+ $("pumpBadge").innerText="OFF";$("pumpIdle").innerText="ESP32 Not Connected";$("pumpIdle").style.color="#f87171";
+ $("adcConn").innerText="Not Connected";$("adc1").innerText="--";$("adc2").innerText="--";$("adc3").innerText="--";
+}
+function setConnected(){
+ isConnected=true;notConnAlerted=false;document.body.classList.remove("not-connected");
+ $("connTxt").innerHTML='<span class="dot on"></span>Connected';$("connTxt").style.color="#00ff66";$("connTxt").className="glow-text-green";
+ $("sConn").innerText="Connected";$("sConn").className="green glow-text-green";
+ $("notConnBox").style.display="none";
+ $("waitingTxt").innerText="Live";$("waitingTxt").style.color="#3ddc84";
+ $("gaugeWrap").className="gauge-wrap glow-green";$("gaugeCard").style.animation="glowGreen 2.4s infinite";
+ $("modeBadge").className="badge";$("pumpIdle").style.color="";
+ $("adcConn").innerText="Connected";$("adcConn").className="green";
+}
+function sendAlert(t,b){toast(t+" - "+b,true);addLog("Alert",t+": "+b);if(alertsOn&&Notification.permission==="granted")new Notification(t,{body:b});if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+async function loadWeather(){
+ try{
+  let lat=16.5062,lon=80.6480;
+  if(navigator.geolocation)await new Promise(r=>navigator.geolocation.getCurrentPosition(p=>{lat=p.coords.latitude;lon=p.coords.longitude;$("weatherPlace").innerText="Nee location";r();},()=>r(),{timeout:3000}));
+  let d=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&daily=precipitation_probability_max&timezone=auto`)).json();
+  $("wTemp").innerText=Math.round(d.current.temperature_2m)+"C";
+  let today=d.daily.precipitation_probability_max[0]||0,tom=d.daily.precipitation_probability_max[1]||0;
+  $("wRainChance").innerText=today+"%";$("wTomRain").innerText=tom+"%";
+  $("weatherNote").innerText=today>=60?"Varsham chance ekkuva, pump veyyaku":"Soil chusi pump veyyi";
+ }catch(e){$("weatherNote").innerText="Weather load avvatledu";}
+}
+async function fetchData(){
+ if(!deviceId){setNotConnected();return;}
+ try{
+  let r=await fetch(`${FIREBASE}/users/${deviceId}/data.json`,{cache:"no-store"});
+  if(!r.ok)throw new Error();
+  let d=await r.json();
+  if(!d||d.online===0||d.online===false){setNotConnected();return;}
+  let stamp=Number(d.timestamp||0);
+  if(stamp>1700000000){
+   let t=stamp<1e12?stamp*1000:stamp;
+   if(Date.now()-t>20000){setNotConnected();$("updTxt").innerText=new Date(t).toLocaleTimeString();return;}
+  }
+  let has1=d.soil1!==undefined,has2=d.soil2!==undefined,has3=d.soil3!==undefined;
+  if(!(has1||has2||has3||d.soil!==undefined)){setNotConnected();return;}
+  setConnected();
+  let s1=d.soil1??d.soil??0,s2=d.soil2??d.soil??0,s3=d.soil3??d.soil??0;
+  let soil=(has1||has2||has3)?Math.round((+s1+ +s2+ +s3)/3):Math.round(d.soil||0);
+  $("soilBig").innerText=soil;
+  $("soilArc").setAttribute("stroke-dasharray",(517*soil/100)+" 691");
+  let col=stateColor(soil);
+  $("soilArc").setAttribute("stroke",col);$("soilNo").style.color=col;$("soilNo").innerText=stateText(soil);$("soilNo").className="";
+  let ang=(135+270*soil/100)*Math.PI/180;
+  $("soilDot").setAttribute("cx",140+110*Math.cos(ang));$("soilDot").setAttribute("cy",140+110*Math.sin(ang));$("soilDot").setAttribute("stroke",col);
+  pumpState=d.pump||0;autoMode=d.auto??0;
+  $("pumpIdle").innerText=pumpState?"Pump running":"Pump idle";
+  setSensor("sensorCard1","s1v","s1State","s1Bar","s1Ratio",s1,has1||d.soil!==undefined);
+  setSensor("sensorCard2","s2v","s2State","s2Bar","s2Ratio",s2,has2||d.soil!==undefined);
+  setSensor("sensorCard3","s3v","s3State","s3Bar","s3Ratio",s3,has3||d.soil!==undefined);
+  $("adc1").innerText=d.adc1??"--";$("adc2").innerText=d.adc2??"--";$("adc3").innerText=d.adc3??"--";
+  $("adcDev").innerText=deviceId;$("adcWifi").innerText=d.wifiSSID||"--";$("adcTime").innerText=new Date().toLocaleTimeString();
+  $("tempV").innerText=(d.temp||0)+" C";$("humV").innerText=(d.humidity||0)+" %";$("rainV").innerText=d.rain?"Rain":"No Rain";
+  $("curWifi").innerText=d.wifiSSID||"Not set yet";
+  $("updTxt").innerText=new Date().toLocaleTimeString();$("sUpd").innerText=$("updTxt").innerText;
+  $("modeV").innerText=autoMode?"Auto":"Manual";$("modeBadge").innerText=autoMode?"Auto":"Manual";
+  $("pumpBadge").innerText=pumpState?"ON":"OFF";
+  $("firebaseNote").innerText=autoMode?"Auto mode is active.":"Manual mode is active.";
+  $("segAuto").className=autoMode?"active":"";$("segMan").className=autoMode?"":"active";
+  if(soil!==lastHistSoil||Date.now()-lastHistAt>30000){
+   lastHistSoil=soil;lastHistAt=Date.now();
+   history.push({t:new Date().toLocaleTimeString(),soil,pump:pumpState});
+   if(history.length>120)history.shift();
+   localStorage.setItem("smirHist",JSON.stringify(history));updateHist();drawCharts();
+  }
+  if(soil<=dryTh&&Date.now()-lastDryAlert>1800000){lastDryAlert=Date.now();sendAlert("Soil Dry Alert","Soil "+soil+"%");}
+  if(d.rain&&Date.now()-lastRainAlert>1800000){lastRainAlert=Date.now();sendAlert("Rain Alert","Varsham paduthundi");}
+ }catch(e){setNotConnected();}
+}
+function updateHist(){$("sampleN").innerText=history.length+" samples";$("histBody").innerHTML=history.slice(-10).reverse().map(h=>`<tr><td>${h.t}</td><td>${h.soil}%</td><td>${stateText(h.soil)}</td></tr>`).join("");if(!history.length)return;let s=history.map(h=>h.soil);$("stMin").innerText=Math.min(...s)+"%";$("stMax").innerText=Math.max(...s)+"%";$("stAvg").innerText=(s.reduce((a,b)=>a+b,0)/s.length).toFixed(1)+"%";$("stPump").innerText=(history.filter(h=>h.pump).length/history.length*100).toFixed(0)+"%";$("trendEmpty").style.display="none";}
+function drawCharts(){["trendChart","miniChart"].forEach(id=>{let c=$(id);if(!c||!c.clientWidth)return;c.width=c.clientWidth*2;c.height=350;let x=c.getContext("2d"),pts=history.slice(-30);x.shadowColor="#00ff66";x.shadowBlur=12;x.strokeStyle="#00ff66";x.lineWidth=4;x.beginPath();pts.forEach((h,i)=>{let px=pts.length>1?i*(c.width-20)/(pts.length-1)+10:10;let py=c.height-20-(h.soil/100)*(c.height-40);i===0?x.moveTo(px,py):x.lineTo(px,py);});x.stroke();});}
+function exportCSV(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["Time,Soil\n"+history.map(h=>h.t+","+h.soil).join("\n")],{type:'text/csv'}));a.download="smir-history.csv";a.click();}
+function clearHist(){history=[];localStorage.removeItem("smirHist");updateHist();drawCharts();}
+let timer=null;function startPoll(){clearInterval(timer);if(!paused)timer=setInterval(fetchData,pollMs);}
+function setPoll(ms,el){pollMs=ms;localStorage.setItem("pollMs",ms);document.querySelectorAll(".poll div").forEach(d=>d.classList.remove("active"));el.classList.add("active");startPoll();}
+function togglePause(){paused=!paused;$("pauseBtn").innerText=paused?"Resume Polling":"Pause Polling";startPoll();}
+async function sendControl(){
+ if(!isConnected){toast("ESP32 Not Connected",true);return false;}
+ if(!deviceSecret()){toast("Device secret ledu, Settings lo device malli add chey",true);return false;}
+ await fetch(`${FIREBASE}/users/${deviceId}/control.json`,{method:"PUT",body:JSON.stringify({auto:autoMode,pump:pumpState,ap:0,secret:deviceSecret(),ts:Date.now()})});
+ return true;
+}
+async function setMode(m){autoMode=m;if(await sendControl())toast((m?"Auto":"Manual")+" Mode sent");setTimeout(fetchData,800);}
+async function setPump(p){pumpState=p;if(await sendControl())toast("Pump "+(p?"ON":"OFF")+" sent");setTimeout(fetchData,800);}
+async function saveWifi(){
+ let s=$("newSSID").value.trim();if(!s)return alert("SSID ivvandi");
+ if(!isConnected)return toast("ESP32 Not Connected",true);
+ await fetch(`${FIREBASE}/users/${deviceId}/wifi.json`,{method:"PUT",body:JSON.stringify({ssid:s,pass:$("newPass").value,updated:1,secret:deviceSecret()})});
+ toast("WiFi change sent. ESP32 try chesthadi, fail ayithe old WiFi / AP vasthadi");
+}
+async function apOn(){
+ await fetch(`${FIREBASE}/users/${deviceId}/control.json`,{method:"PUT",body:JSON.stringify({auto:autoMode,pump:pumpState,ap:1,secret:deviceSecret(),ts:Date.now()})});
+ toast("ESP32 WiFi ON request pampanu");
+}
+async function toggleAlert(){if(!alertsOn){let p=await Notification.requestPermission();if(p!=="granted")return alert("Notification Allow cheyandi");alertsOn=true;localStorage.setItem("alertsOn","1");$("alertState").innerText="Alerts enabled.";$("alertBtn").innerText="Disable Alerts";}else{alertsOn=false;localStorage.removeItem("alertsOn");$("alertState").innerText="";$("alertBtn").innerText="Enable Alerts";}}
+function disconnectStep(){$("discConfirm").style.display="block";}
+function cancelDisconnect(){$("discConfirm").style.display="none";}
+function doDisconnect(){devices=devices.filter(d=>d.code!==deviceId);localStorage.setItem("smirDevices",JSON.stringify(devices));localStorage.removeItem("deviceId");deviceId="";renderDevices();setNotConnected();go('p-pair');}
+function saveThreshold(){dryTh=Math.max(0,Math.min(90,parseInt($("dryIn").value)||29));wetTh=Math.max(dryTh+1,Math.min(100,parseInt($("wetIn").value)||70));localStorage.setItem("dryTh",dryTh);localStorage.setItem("wetTh",wetTh);threshUI();fetchData();}
+function resetThreshold(){dryTh=29;wetTh=70;$("dryIn").value=29;$("wetIn").value=70;threshUI();}
+function resetStep(){$("resetConfirm").style.display="block";}
+function cancelReset(){$("resetConfirm").style.display="none";}
+function doReset(){localStorage.clear();location.reload();}
+if(alertsOn){$("alertState").innerText="Alerts enabled.";$("alertBtn").innerText="Disable Alerts";}
+renderDevices();setNotConnected();
+if(localStorage.getItem("smirCurrentUser")&&deviceId){$("dDev").innerText=deviceId;$("sDev").innerText=deviceId;$("setDev").innerText=deviceId;$("connDev").innerText="Device: "+deviceId;updateHist();go('p-dash');startPoll();fetchData();loadWeather();}
+else if(localStorage.getItem("smirCurrentUser"))go('p-ip');else go('p-welcome');
+setInterval(loadWeather,1800000);
+</script>
+</body>
+</html>
